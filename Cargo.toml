@@ -19,8 +19,7 @@ default-run = "recent-messages2"
 axum = "0.8"
 chrono = { version = "0.4", features = ["serde"] }
 csv = "1"
-deadpool-postgres = { version = "0.14", features = ["rt_tokio_1"] }
-derivative = "2"
+deadpool-postgres = { version = "0.15", features = ["rt_tokio_1"] }
 futures = "0.3"
 http = "1"
 humantime = "2"
@@ -30,7 +29,7 @@ itertools = "0.15"
 num_cpus = "1"
 prometheus = { version = "0.14", default-features = false }
 rand = "0.10"
-refinery = { version = "0.9", features = ["tokio-postgres"] }
+refinery = { version = "0.10", features = ["tokio-postgres"] }
 regex = "1"
 reqwest = { version = "0.13", features = ["rustls", "json", "query"], default-features = false }
 rmp-serde = "1"
@@ -55,7 +54,7 @@ twitch-irc = { version = "6" , features = ["transport-tcp", "transport-tcp-rustl
 rustls-platform-verifier = "0.7"
 
 [target.'cfg(unix)'.dependencies]
-rlimit = "0.11"
+rlimit = "0.12"
 
 [profile.release]
 lto = "fat"
