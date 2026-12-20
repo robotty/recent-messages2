@@ -1,4 +1,5 @@
 use crate::config::ListenAddr;
+use crate::ignored_users::IgnoredUsers;
 use crate::irc_listener::IrcListener;
 use crate::web::error::ApiError;
 use crate::{Config, DataStorage};
@@ -29,6 +30,7 @@ pub mod error;
 mod get_metrics;
 pub mod get_recent_messages;
 mod ignored;
+mod ignored_user;
 mod purge;
 mod record_metrics;
 mod timeout;
@@ -37,6 +39,7 @@ mod timeout;
 pub struct WebAppData {
     data_storage: &'static DataStorage,
     irc_listener: &'static IrcListener,
+    ignored_users: &'static IgnoredUsers,
     config: &'static Config,
 }
 
@@ -81,12 +84,14 @@ pub enum BindError {
 pub async fn run(
     data_storage: &'static DataStorage,
     irc_listener: &'static IrcListener,
+    ignored_users: &'static IgnoredUsers,
     config: &'static Config,
     shutdown_signal: CancellationToken,
 ) -> Result<BoxFuture<'static, std::io::Result<()>>, BindError> {
     let shared_state = WebAppData {
         data_storage,
         irc_listener,
+        ignored_users,
         config,
     };
 
@@ -113,6 +118,12 @@ pub async fn run(
             "/ignored",
             get(ignored::get_ignored)
                 .post(ignored::set_ignored)
+                .route_layer(auth_middleware()),
+        )
+        .route(
+            "/user-ignored",
+            get(ignored_user::get_user_ignored)
+                .post(ignored_user::set_user_ignored)
                 .route_layer(auth_middleware()),
         )
         .route(

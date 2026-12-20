@@ -1,0 +1,27 @@
+services:
+  db:
+    image: timescale/timescaledb:latest-pg17
+    command:
+      - postgres
+      - -c
+      - timescaledb.telemetry_level=off
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-recent_messages}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-recent_messages}
+      POSTGRES_DB: ${POSTGRES_DB:-recent_messages}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-recent_messages} -d ${POSTGRES_DB:-recent_messages}",
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  postgres_data:

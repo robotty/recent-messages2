@@ -120,6 +120,18 @@ export function getOpenApiSpec() {
               schema: { type: "boolean", default: false },
             },
             {
+              name: "redacted_messages",
+              in: "query",
+              required: false,
+              description:
+                "Controls how messages redacted because the sender opted out are exported. 'notice' replaces each redacted message with a synthetic NOTICE (msg-id=rm-redacted) and replaces reply-parent-* tags on replies to opted-out users with an anonymized placeholder (reply-parent-user-id=0, reply-parent-display-name=private-user); 'omit' excludes redacted messages completely and strips those reply-parent-* tags.",
+              schema: {
+                type: "string",
+                enum: ["notice", "omit"],
+                default: "notice",
+              },
+            },
+            {
               name: "limit",
               in: "query",
               required: false,

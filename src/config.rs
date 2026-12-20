@@ -373,3 +373,16 @@ pub async fn load_config(args: &Args) -> Result<Config, LoadConfigError> {
     let config = toml::from_slice(&file_contents).map_err(LoadConfigError::ParseContents)?;
     Ok(config)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dev_config_parses() {
+        let cfg: Config = toml::from_str(include_str!("../dev/config.toml")).unwrap();
+        assert_eq!(cfg.db.user.as_deref(), Some("recent_messages"));
+        assert_eq!(cfg.db.dbname.as_deref(), Some("recent_messages"));
+        assert!(matches!(cfg.db.ssl_mode, PgSslMode::Disable));
+    }
+}
