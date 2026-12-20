@@ -64,7 +64,7 @@
       </button>
     </div>
 
-    <div id="main-nav-menu" class="nav-collapse" class:open={menuOpen}>
+    <div id="main-nav-menu" class={["nav-collapse", { open: menuOpen }]}>
       <ul class="nav-links">
         <li>
           <a
