@@ -20,13 +20,14 @@
   "devDependencies": {
     "@sveltejs/adapter-static": "^4",
     "@sveltejs/kit": "^3",
+    "@sveltejs/ts-content-mapper": "^0.2.1",
     "@sveltejs/vite-plugin-svelte": "^7",
     "prettier": "^3",
     "prettier-plugin-svelte": "^4",
     "svelte": "^5",
     "svelte-check": "^4",
     "swagger-ui-dist": "^5.36.0",
-    "typescript": "^6",
+    "typescript": "^7.1",
     "vite": "^8"
   }
 }

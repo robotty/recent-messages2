@@ -215,10 +215,12 @@
     <div class="setting-item">
       <div class="setting-control">
         <label
-          class="switch-label"
-          class:disabled={savingIgnored ||
-            loadingIgnored ||
-            loadingIgnoredFailed}
+          class={[
+            "switch-label",
+            {
+              disabled: savingIgnored || loadingIgnored || loadingIgnoredFailed,
+            },
+          ]}
           for="ignored"
         >
           <input
@@ -334,10 +336,15 @@
     <div class="setting-item">
       <div class="setting-control">
         <label
-          class="switch-label"
-          class:disabled={savingUserIgnored ||
-            loadingUserIgnored ||
-            loadingUserIgnoredFailed}
+          class={[
+            "switch-label",
+            {
+              disabled:
+                savingUserIgnored ||
+                loadingUserIgnored ||
+                loadingUserIgnoredFailed,
+            },
+          ]}
           for="user-ignored"
         >
           <input

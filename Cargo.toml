@@ -25,7 +25,7 @@ http = "1"
 humantime = "2"
 humantime-serde = "1"
 hyper = { version = "1", features = ["full"] }
-itertools = "0.15"
+itertools = "0.16"
 num_cpus = "1"
 prometheus = { version = "0.14", default-features = false }
 rand = "0.10"
