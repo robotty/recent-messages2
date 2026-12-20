@@ -18,7 +18,7 @@ See https://recent-messages.robotty.de/ for all kinds of information you might w
 
 This service uses a PostgreSQL database server for persistence.
 
-Your Postgres server requires the TimescaleDB extension, at least version 2.19.3. [Follow the installation instructions
+Your Postgres server requires the TimescaleDB extension, at least version 2.28.0. [Follow the installation instructions
 here.](https://www.tigerdata.com/docs/get-started/choose-your-path/install-timescaledb). The TimescaleDB packages from
 Debian/Ubuntu cannot be used, since they install the Apache-2.0 license edition of TimescaleDB, while we require the
 ["community edition"](https://www.tigerdata.com/docs/get-started/choose-your-path/timescaledb-editions).
@@ -92,6 +92,38 @@ sudo systemctl status recent-messages2.service
 
 Instructions for setting up the static website (like the "official" https://recent-messages.robotty.de/) are found in the [README in the `./web` directory of this repo](./web/README.md).
 There you can also find an example nginx config.
+
+## Local development
+
+You can run PostgreSQL with TimescaleDB via Docker Compose instead of installing it on your system:
+
+```bash
+docker compose up -d --wait
+```
+
+If port `5432` is already in use, override it with `POSTGRES_PORT=5433 docker compose up -d --wait` and update `port` in your config file to match.
+
+Run the backend against the included development config (database migrations run automatically on startup):
+
+```bash
+cargo run -- -C dev/config.toml
+```
+
+To test Twitch OAuth login (`/login` and `/settings`) locally, copy `dev/config.toml` to `config.local.toml` (gitignored), fill in your Twitch app's `client_id` and `client_secret`, and run `cargo run -- -C config.local.toml`.
+
+Optionally, start the web frontend dev server in another terminal (serves on `http://localhost:5173` and proxies `/api/v2` to `127.0.0.1:2790`):
+
+```bash
+cd web && npm ci && npm run dev
+```
+
+To open a `psql` console inside the container:
+
+```bash
+docker compose exec db psql -U recent_messages -d recent_messages
+```
+
+To stop the database container (keeping data), run `docker compose down`. Add `-v` to wipe the database volume (`docker compose down -v`).
 
 ## Monitoring
 

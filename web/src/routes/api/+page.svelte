@@ -126,6 +126,40 @@
       </p>
     </li>
     <li>
+      <p>
+        <code>?redacted_messages=notice/omit</code>: Controls how messages that
+        were redacted because the sender opted out of recent-messages are
+        exported.
+      </p>
+      <ul>
+        <li>
+          <code>notice</code> (default): Replaces each redacted message with a
+          synthetic <code>NOTICE</code> message carrying
+          <code>msg-id=rm-redacted</code>, <code>historical=1</code>, and
+          <code>rm-received-ts</code>:
+          <br />
+          <code>
+            @historical=1;msg-id=rm-redacted;rm-received-ts=1596061229296
+            :tmi.twitch.tv NOTICE #randers :A message is not shown here because
+            the sender chose to keep their messages out of chat history.
+          </code>
+          <br />
+          Replies to opted-out users also have their <code>reply-parent-*</code>
+          tags replaced with an anonymized placeholder (<code>
+            reply-parent-user-id=0
+          </code>, <code>reply-parent-display-name=private-user</code>).
+        </li>
+        <li>
+          <code>omit</code>: Omits redacted messages completely from the
+          response, and strips <code>reply-parent-*</code> tags from replies to opted-out
+          users.
+        </li>
+      </ul>
+      <p>
+        Optional, defaults to <code>notice</code>.
+      </p>
+    </li>
+    <li>
       <code>?limit=n</code>: Limit the number of messages returned. If more than
       <code>n</code> messages are available for the requested channel, the
       response is limited to the <code>n</code> newest messages. Optional,

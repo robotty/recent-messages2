@@ -37,6 +37,14 @@ pub struct GetRecentMessagesPath {
     channel_login: String,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RedactedMessagesMode {
+    #[default]
+    Notice,
+    Omit,
+}
+
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(default)]
 pub struct GetRecentMessagesQueryOptions {
@@ -47,6 +55,8 @@ pub struct GetRecentMessagesQueryOptions {
     pub hide_moderated_messages: bool,
     #[serde(alias = "clearchatToNotice")]
     pub clearchat_to_notice: bool,
+    #[serde(alias = "redactedMessages")]
+    pub redacted_messages: RedactedMessagesMode,
     pub limit: Option<usize>,
     #[serde(with = "ts_milliseconds_option")]
     pub before: Option<DateTime<Utc>>,
@@ -61,6 +71,7 @@ impl Default for GetRecentMessagesQueryOptions {
             hide_moderation_messages: false,
             hide_moderated_messages: false,
             clearchat_to_notice: false,
+            redacted_messages: RedactedMessagesMode::Notice,
             limit: None,
             before: None,
             after: None,
@@ -122,8 +133,12 @@ pub async fn get_recent_messages(
     let timer = COMPONENTS_PERFORMANCE_HISTOGRAM
         .with_label_values(&["export_stored_messages"])
         .start_timer();
-    let exported_messages =
-        crate::message_export::export_stored_messages(stored_messages, query_options);
+    let exported_messages = crate::message_export::export_stored_messages(
+        &channel_login,
+        stored_messages,
+        query_options,
+        app_data.ignored_users,
+    );
     timer.observe_duration();
     MESSAGE_COUNT_HISTOGRAM
         .with_label_values(&["after_export"])

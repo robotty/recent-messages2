@@ -1,3 +1,4 @@
+use crate::ignored_users::ObservedLoginAction;
 use crate::web::WebAppData;
 use crate::web::auth::{
     HelixGetUserResponse, TwitchUserAccessToken, UserAuthorization, UserAuthorizationResponse,
@@ -128,6 +129,20 @@ pub async fn create_token(
         .append_user_authorization(&user_authorization)
         .await
         .map_err(ApiError::SaveUserAuthorization)?;
+
+    // Reconcile cached/stored login across Twitch renames or login reassignments so
+    // login-only matching (CLEARMSG and reply-thread-parent-user-login) stays accurate.
+    let login_action = app_data
+        .ignored_users
+        .observe_user_login(&user_authorization.user_id, &user_authorization.user_login);
+    if login_action != ObservedLoginAction::NoChange
+        && let Err(e) = app_data
+            .data_storage
+            .apply_observed_login_action(&login_action)
+            .await
+    {
+        tracing::error!("Failed to reconcile ignored user login in DB: {}", e);
+    }
 
     tracing::debug!(
         "User {} ({}, {}) authorized successfully",

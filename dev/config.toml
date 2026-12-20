@@ -1,0 +1,22 @@
+# Local development configuration for use with `compose.yaml`.
+# Run with: cargo run -- -C dev/config.toml
+#
+# To test Twitch OAuth login locally with a real client_secret, copy this file to
+# `config.local.toml` (which is gitignored) and run: cargo run -- -C config.local.toml
+
+[web]
+listen_address = { type = "tcp", address = "127.0.0.1:2790" }
+
+# Matches the dev client_id and redirect_uri in web/config.ts.
+# IRC ingestion and /api/v2/recent-messages/:channel work without real Twitch OAuth credentials;
+# only /login requires a valid client_secret.
+client_id = "199iyze11rzmuu05ddxqzix4g8soou"
+client_secret = "dev-placeholder-secret"
+redirect_uri = "http://localhost:5173/authorized"
+
+[db]
+user = "recent_messages"
+password = "recent_messages"
+dbname = "recent_messages"
+host = [{ hostname = "127.0.0.1", port = 5432 }]
+ssl_mode = "disable"

@@ -2,6 +2,7 @@
 
 mod config;
 mod db;
+mod ignored_users;
 mod irc_listener;
 mod message_export;
 mod monitoring;
@@ -10,6 +11,7 @@ mod web;
 
 use crate::config::{Args, Config};
 use crate::db::DataStorage;
+use crate::ignored_users::IgnoredUsers;
 use futures::future::FusedFuture;
 use futures::prelude::*;
 use structopt::StructOpt;
@@ -67,25 +69,47 @@ async fn main() {
         std::process::exit(1);
     }
 
+    let ignored_users_entries = match data_storage.get_all_ignored_users().await {
+        Ok(entries) => entries,
+        Err(e) => {
+            tracing::error!("Failed to load ignored users from database: {}", e);
+            std::process::exit(1);
+        }
+    };
+    let ignored_users: &'static IgnoredUsers =
+        Box::leak(Box::new(IgnoredUsers::new(ignored_users_entries)));
+
     let (
         irc_listener,
         forward_worker_join_handle,
         chunk_worker_join_handle,
         channel_jp_join_handle,
-    ) = irc_listener::IrcListener::start(data_storage, config, shutdown_signal.clone());
+    ) = irc_listener::IrcListener::start(
+        data_storage,
+        ignored_users,
+        config,
+        shutdown_signal.clone(),
+    );
     let irc_listener = Box::leak(Box::new(irc_listener));
 
     let db_metrics_join_handle =
         tokio::spawn(data_storage.run_task_update_metrics_values(shutdown_signal.clone()));
 
-    let webserver =
-        match web::run(data_storage, irc_listener, config, shutdown_signal.clone()).await {
-            Ok(webserver) => webserver,
-            Err(bind_error) => {
-                tracing::error!("{}", bind_error);
-                std::process::exit(1);
-            }
-        };
+    let webserver = match web::run(
+        data_storage,
+        irc_listener,
+        ignored_users,
+        config,
+        shutdown_signal.clone(),
+    )
+    .await
+    {
+        Ok(webserver) => webserver,
+        Err(bind_error) => {
+            tracing::error!("{}", bind_error);
+            std::process::exit(1);
+        }
+    };
     let webserver_join_handle = tokio::spawn(webserver);
 
     // await termination.

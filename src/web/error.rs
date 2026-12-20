@@ -53,6 +53,10 @@ pub enum ApiError {
     GetChannelIgnored(StorageError),
     #[error("Failed to set channel's ignored status: {0}")]
     SetChannelIgnored(StorageError),
+    #[error("Failed to get user's ignored status: {0}")]
+    GetUserIgnored(StorageError),
+    #[error("Failed to set user's ignored status: {0}")]
+    SetUserIgnored(StorageError),
     #[error("Failed get a channel's messages: {0}")]
     GetMessages(StorageError),
     #[error("Failed to purge a channel's messages: {0}")]
@@ -71,6 +75,8 @@ impl ApiError {
             | ApiError::AuthorizationRevokeFailed(_)
             | ApiError::GetChannelIgnored(_)
             | ApiError::SetChannelIgnored(_)
+            | ApiError::GetUserIgnored(_)
+            | ApiError::SetUserIgnored(_)
             | ApiError::GetMessages(_)
             | ApiError::PurgeMessages(_) => StatusCode::INTERNAL_SERVER_ERROR,
             ApiError::NotFound => StatusCode::NOT_FOUND,
@@ -102,6 +108,8 @@ impl ApiError {
             | ApiError::AuthorizationRevokeFailed(_)
             | ApiError::GetChannelIgnored(_)
             | ApiError::SetChannelIgnored(_)
+            | ApiError::GetUserIgnored(_)
+            | ApiError::SetUserIgnored(_)
             | ApiError::GetMessages(_)
             | ApiError::PurgeMessages(_) => "Internal Server Error".to_owned(),
             rest => format!("{rest}"),
@@ -119,6 +127,8 @@ impl ApiError {
             | ApiError::AuthorizationRevokeFailed(_)
             | ApiError::GetChannelIgnored(_)
             | ApiError::SetChannelIgnored(_)
+            | ApiError::GetUserIgnored(_)
+            | ApiError::SetUserIgnored(_)
             | ApiError::GetMessages(_)
             | ApiError::PurgeMessages(_) => "internal_server_error",
             ApiError::NotFound => "not_found",

@@ -1,4 +1,5 @@
 use crate::config::{AppConfig, Config};
+use crate::ignored_users::ObservedLoginAction;
 use crate::web::auth::{TwitchUserAccessToken, UserAuthorization};
 use chrono::{DateTime, Utc};
 use deadpool_postgres::{ManagerConfig, PoolConfig, RecyclingMethod};
@@ -75,7 +76,7 @@ pub type StorageError = deadpool_postgres::PoolError;
 #[derive(Debug, Clone)]
 pub struct StoredMessage {
     pub time_received: DateTime<Utc>,
-    pub message_source: String,
+    pub message_source: Option<String>,
 }
 
 #[derive(Clone)]
@@ -304,6 +305,126 @@ ON CONFLICT ON CONSTRAINT channel_pkey DO UPDATE
         Ok(())
     }
 
+    pub async fn get_all_ignored_users(
+        &self,
+    ) -> Result<Vec<(String, Option<String>)>, StorageError> {
+        let db_conn = self.get_db_conn().await?;
+        let statement = db_conn
+            .0
+            .prepare_typed_cached("SELECT user_id, user_login FROM ignored_user", &[])
+            .await?;
+        let rows = db_conn.0.query(&statement, &[]).await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| (row.get("user_id"), row.get("user_login")))
+            .collect())
+    }
+
+    pub async fn is_user_ignored(&self, user_id: &str) -> Result<bool, StorageError> {
+        let db_conn = self.get_db_conn().await?;
+        let statement = db_conn
+            .0
+            .prepare_typed_cached(
+                "SELECT EXISTS(SELECT 1 FROM ignored_user WHERE user_id = $1)",
+                &[Type::TEXT],
+            )
+            .await?;
+        let row = db_conn.0.query_one(&statement, &[&user_id]).await?;
+        Ok(row.get(0))
+    }
+
+    pub async fn set_user_ignored(
+        &self,
+        user_id: &str,
+        user_login: &str,
+        ignored: bool,
+    ) -> Result<(), StorageError> {
+        let mut db_conn = self.get_db_conn().await?;
+        if ignored {
+            let login_lowercase = user_login.to_ascii_lowercase();
+            let tx = db_conn.0.transaction().await?;
+            // Clear any stale owner holding this login first to satisfy the partial unique index.
+            let clear_stmt = tx
+                .prepare_typed_cached(
+                    "UPDATE ignored_user SET user_login = NULL WHERE user_login = $1 AND user_id <> $2",
+                    &[Type::TEXT, Type::TEXT],
+                )
+                .await?;
+            tx.execute(&clear_stmt, &[&login_lowercase, &user_id])
+                .await?;
+
+            let upsert_stmt = tx
+                .prepare_typed_cached(
+                    r"INSERT INTO ignored_user (user_id, user_login)
+VALUES ($1, $2)
+ON CONFLICT ON CONSTRAINT ignored_user_pkey DO UPDATE
+    SET user_login = EXCLUDED.user_login,
+        ignored_at = now()",
+                    &[Type::TEXT, Type::TEXT],
+                )
+                .await?;
+            tx.execute(&upsert_stmt, &[&user_id, &login_lowercase])
+                .await?;
+            tx.commit().await?;
+        } else {
+            let statement = db_conn
+                .0
+                .prepare_typed_cached("DELETE FROM ignored_user WHERE user_id = $1", &[Type::TEXT])
+                .await?;
+            db_conn.0.execute(&statement, &[&user_id]).await?;
+        }
+        Ok(())
+    }
+
+    pub async fn apply_observed_login_action(
+        &self,
+        action: &ObservedLoginAction,
+    ) -> Result<(), StorageError> {
+        match action {
+            ObservedLoginAction::NoChange => Ok(()),
+            ObservedLoginAction::UpdatedIgnoredUser { user_id, new_login } => {
+                let mut db_conn = self.get_db_conn().await?;
+                let tx = db_conn.0.transaction().await?;
+                let clear_stmt = tx
+                    .prepare_typed_cached(
+                        "UPDATE ignored_user SET user_login = NULL WHERE user_login = $1 AND user_id <> $2",
+                        &[Type::TEXT, Type::TEXT],
+                    )
+                    .await?;
+                tx.execute(&clear_stmt, &[&new_login, &user_id]).await?;
+
+                let update_stmt = tx
+                    .prepare_typed_cached(
+                        "UPDATE ignored_user SET user_login = $2 WHERE user_id = $1",
+                        &[Type::TEXT, Type::TEXT],
+                    )
+                    .await?;
+                tx.execute(&update_stmt, &[&user_id, &new_login]).await?;
+                tx.commit().await?;
+                Ok(())
+            }
+            ObservedLoginAction::ClearedStaleLogin {
+                cleared_user_id,
+                stale_login,
+            } => {
+                let db_conn = self.get_db_conn().await?;
+                // Guard on `user_login = $2` so a delayed async clear cannot wipe a newer rename.
+                let statement = db_conn
+                    .0
+                    .prepare_typed_cached(
+                        "UPDATE ignored_user SET user_login = NULL WHERE user_id = $1 AND user_login = $2",
+                        &[Type::TEXT, Type::TEXT],
+                    )
+                    .await?;
+                db_conn
+                    .0
+                    .execute(&statement, &[&cleared_user_id, &stale_login])
+                    .await?;
+                Ok(())
+            }
+        }
+    }
+
     pub async fn append_user_authorization(
         &self,
         user_authorization: &UserAuthorization,
@@ -526,7 +647,7 @@ WHERE access_token = $1",
     /// Append one or more messages to the storage.
     pub async fn append_messages(
         &self,
-        messages: &[(String, DateTime<Utc>, String)],
+        messages: &[(String, DateTime<Utc>, Option<String>)],
     ) -> Result<(), StorageError> {
         if messages.is_empty() {
             return Ok(());
@@ -546,7 +667,7 @@ WHERE access_token = $1",
     }
 
     fn batch_message_insert_values(
-        rows: &[(String, DateTime<Utc>, String)],
+        rows: &[(String, DateTime<Utc>, Option<String>)],
     ) -> Vec<&(dyn ToSql + Sync)> {
         let mut out: Vec<&(dyn ToSql + Sync)> = vec![];
         for (a, b, c) in rows {

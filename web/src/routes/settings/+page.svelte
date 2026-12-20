@@ -10,6 +10,12 @@
   let savingIgnored = $state(false);
   let savingIgnoredSuccess = $state(false);
   let savingIgnoredFailed = $state(false);
+  let userIgnored = $state(false);
+  let loadingUserIgnored = $state(false);
+  let loadingUserIgnoredFailed = $state(false);
+  let savingUserIgnored = $state(false);
+  let savingUserIgnoredSuccess = $state(false);
+  let savingUserIgnoredFailed = $state(false);
   let currentlyPurging = $state(false);
   let purgeSuccess = $state(false);
   let purgeFailed = $state(false);
@@ -34,6 +40,8 @@
 
     loadingIgnored = true;
     loadingIgnoredFailed = false;
+    loadingUserIgnored = true;
+    loadingUserIgnoredFailed = false;
 
     void (async () => {
       try {
@@ -57,6 +65,31 @@
         console.error("Failed to load `ignored` status of channel", err);
         loadingIgnored = false;
         loadingIgnoredFailed = true;
+      }
+    })();
+
+    void (async () => {
+      try {
+        const response = await fetch(`${config.api_base_url}/user-ignored`, {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            Accept: "application/json",
+          },
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          throw new Error(response.statusText);
+        }
+
+        const json = (await response.json()) as { ignored: boolean };
+        userIgnored = json.ignored;
+        loadingUserIgnored = false;
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        console.error("Failed to load `user-ignored` status", err);
+        loadingUserIgnored = false;
+        loadingUserIgnoredFailed = true;
       }
     })();
 
@@ -99,6 +132,41 @@
       ignored = previousSetting;
       savingIgnored = false;
       savingIgnoredFailed = true;
+    }
+  }
+
+  async function updateUserIgnored(event: Event) {
+    if (auth.current.type !== "present") return;
+
+    const target = event.currentTarget as HTMLInputElement;
+    const previousSetting = userIgnored;
+    const newSetting = target.checked;
+
+    userIgnored = newSetting;
+    savingUserIgnored = true;
+    savingUserIgnoredFailed = false;
+    savingUserIgnoredSuccess = false;
+
+    try {
+      const response = await fetch(`${config.api_base_url}/user-ignored`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${auth.current.accessToken}`,
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ignored: newSetting }),
+      });
+      if (!response.ok) {
+        throw new Error(response.statusText);
+      }
+      savingUserIgnored = false;
+      savingUserIgnoredSuccess = true;
+    } catch (err) {
+      console.error("Failed to save `user-ignored` status", err);
+      userIgnored = previousSetting;
+      savingUserIgnored = false;
+      savingUserIgnoredFailed = true;
     }
   }
 
@@ -254,6 +322,71 @@
       <p class="setting-help" id="purge-help-block">
         Remove all messages currently stored for your channel. This is a
         one-time action. Purging messages cannot be undone.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <p>You can make the following privacy settings for your own account:</p>
+  </section>
+
+  <section class="card">
+    <div class="setting-item">
+      <div class="setting-control">
+        <label
+          class="switch-label"
+          class:disabled={savingUserIgnored ||
+            loadingUserIgnored ||
+            loadingUserIgnoredFailed}
+          for="user-ignored"
+        >
+          <input
+            id="user-ignored"
+            type="checkbox"
+            role="switch"
+            class="switch-input"
+            disabled={savingUserIgnored ||
+              loadingUserIgnored ||
+              loadingUserIgnoredFailed}
+            checked={userIgnored}
+            onchange={updateUserIgnored}
+            aria-describedby="user-ignored-help-block"
+          />
+          <span>Do not record my messages</span>
+        </label>
+
+        {#if savingUserIgnored}
+          <span class="status-text status-primary">
+            <span class="spinner" aria-hidden="true"></span>
+            Saving changes…
+          </span>
+        {:else if loadingUserIgnored}
+          <span class="status-text status-primary">
+            <span class="spinner" aria-hidden="true"></span>
+            Loading settings…
+          </span>
+        {/if}
+
+        {#if savingUserIgnoredSuccess}
+          <span class="status-text status-success">
+            <Icon name="check" /> Saved.
+          </span>
+        {/if}
+        {#if savingUserIgnoredFailed}
+          <span class="status-text status-danger">
+            <Icon name="x" /> Failed to save. Please try again.
+          </span>
+        {/if}
+        {#if loadingUserIgnoredFailed}
+          <span class="status-text status-danger">
+            <Icon name="x" /> Failed to load current setting. Please try again.
+          </span>
+        {/if}
+      </div>
+
+      <p class="setting-help" id="user-ignored-help-block">
+        Prevents your messages from being stored in any channel. Only an
+        anonymized placeholder will be kept in place of your messages.
       </p>
     </div>
   </section>

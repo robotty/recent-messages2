@@ -1,5 +1,6 @@
 use std::sync::LazyLock;
 
+use crate::ignored_users::ObservedLoginAction;
 use crate::web::WebAppData;
 use crate::web::error::ApiError;
 use axum::response::IntoResponse;
@@ -55,6 +56,20 @@ pub async fn with_authorization(
             .update_user_authorization(&authorization)
             .await
             .map_err(ApiError::UpdateUserAuthorization)?;
+    }
+
+    // Reconcile cached/stored login across Twitch renames or login reassignments so
+    // login-only matching (CLEARMSG and reply-thread-parent-user-login) stays accurate.
+    let login_action = app_data
+        .ignored_users
+        .observe_user_login(&authorization.user_id, &authorization.user_login);
+    if login_action != ObservedLoginAction::NoChange
+        && let Err(e) = app_data
+            .data_storage
+            .apply_observed_login_action(&login_action)
+            .await
+    {
+        tracing::error!("Failed to reconcile ignored user login in DB: {}", e);
     }
 
     req.extensions_mut().insert(authorization);
