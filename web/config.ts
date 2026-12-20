@@ -21,18 +21,18 @@ let cfg = {
   enable_donation_section: true,
 
   // Remember to update privacy_last_updated_on when updating these!
+  privacy_controller_name: "Ruben Anders",
   privacy_how_do_i_store_your_data:
-    "The collected data described above is securely stored at a server hosted " +
-    "in Nuremberg (Nürnberg), Germany at my hosting provider netcup GmbH " +
-    "(netcup GmbH, Daimlerstraße 25, 76185 Karlsruhe, Germany, Tel. " +
-    "+4972175407550, E-Mail mail@netcup.de - " +
-    "https://www.netcup.eu/kontakt/impressum.php). Netcup employs the necessary " +
-    "security measures to ensure all data is kept safe. Netcup's data center is " +
-    "subject to physical access control, 24/7 video surveillance and " +
-    "supervision by an independent security company " +
-    "(https://www.netcup.eu/ueber-netcup/rechenzentrum.php).",
+    "The collected data described above is securely stored on a server hosted " +
+    "in Nuremberg (Nürnberg), Germany at my hosting provider Hetzner Online GmbH " +
+    "(Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Germany, Tel. " +
+    "+49 9831 505-0, E-Mail info@hetzner.com - " +
+    "https://www.hetzner.com/legal/legal-notice/). Hetzner operates ISO/IEC 27001 " +
+    "certified data centers with strict physical access controls and 24/7 video " +
+    "surveillance to ensure data is kept safe " +
+    "(https://www.hetzner.com/legal/privacy-policy/).",
   privacy_contact_email_rot13: "ehora.naqref@ebobggl.qr",
-  privacy_last_updated_on: "13 December 2020",
+  privacy_last_updated_on: "20 December 2026",
 };
 
 export type Config = typeof cfg;
